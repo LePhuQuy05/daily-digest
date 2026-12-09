@@ -7,6 +7,7 @@ All notable changes to this project are documented here. The format follows [Kee
 ### Added
 
 - `daily-digest search <keywords>` searches archived edition sidecars by title/why/summary with `--limit`, `--section`, `--since`, and `--json` filters.
+- `tools/bridge_smoke.py` exercises the real template JS against a stubbed `pywebview.api` (feedback, save, Ask, size dialog) outside the offline suite.
 
 ## [0.2.1] - 2026-12-09
 

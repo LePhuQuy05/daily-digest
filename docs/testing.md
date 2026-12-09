@@ -39,11 +39,11 @@ uv run pytest -o addopts=''
 ## Deliberately not tested
 
 - Live source APIs and real model providers (they are nondeterministic and rate-limited).
-- Actual Windows toast delivery and the native `pywebview` window.
+- Actual Windows toast delivery and the native `pywebview` window. (The template JS bridge itself is covered by the opt-in `tools/bridge_smoke.py` stub run, which is not part of CI.)
 - Pixel-perfect visual diffs. UI behavior is covered by template/CSS assertions and manual checks.
 
 ## Known gaps
 
 - No coverage gate yet; the suite focuses on failure modes rather than a percentage.
 - CI is Windows-only. The fetch/rank/render stages are not tied to Windows, but only Windows is currently verified.
-- A ranking-quality evaluation harness would be the next meaningful test layer.
+- A ranking-quality evaluation harness would be the next meaningful test layer. (Writer harness exists — `tools/writer_eval.py`; baseline over 18 editions written 2026-12-09: 12/18 pass, mean fact recall 0.844. Not yet a CI gate.)
