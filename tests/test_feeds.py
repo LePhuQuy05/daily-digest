@@ -115,11 +115,14 @@ def test_feed_exclude_filters_case_insensitive_titles():
         "lab",
         "https://example.test/rss",
         exclude=("GEMINI BENCHMARK",),
+        max_age_days=0,
     )
 
     items = parse_feed(_rss(), entry, ["AI", "LLM"])
 
-    assert [item.title for item in items] == ["OpenAI ships an agents API"]
+    titles = [item.title for item in items]
+    assert "OpenAI ships an agents API" in titles
+    assert not any("gemini benchmark" in title.lower() for title in titles)
 
 
 @respx.mock

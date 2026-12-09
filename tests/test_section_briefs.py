@@ -256,8 +256,12 @@ def test_old_snapshot_without_briefs_renders_legacy_rail(tmp_path):
     assert 'class="source-line"' in html
 
 
-def test_section_briefs_keep_backfilled_flag_through_localize(tmp_path):
-    from daily_digest.localize import localize_edition
+def test_section_briefs_keep_backfilled_flag_through_localize(tmp_path, monkeypatch):
+    from daily_digest.localize import localize_edition as _localize
+    import daily_digest.localize as localize_mod
+
+    monkeypatch.setattr(localize_mod, "today_str", lambda: DATE)
+    localize_edition = _localize
 
     config = make_config(tmp_path)
     ranked = [
