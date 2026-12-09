@@ -4,6 +4,12 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-12-09
+
+### Fixed
+
+- Typographic cover hero controls no longer clash with the dark ground: like/dislike/save buttons, the Ask drawer, focus rings, and the NEW tag use ghost/paper tones scoped to the hero in both light and dark themes, so icons stay legible instead of pale-on-pale.
+
 ## [0.2.0] - 2026-11-23
 
 ### Added
