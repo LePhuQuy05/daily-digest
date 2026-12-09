@@ -83,6 +83,8 @@ Sunday digest: top 5 of the week + trend summary + "what you saved but didn't
 read". Reuses the whole pipeline (`--date` backfill + aggregation). Evidence:
 TLDR/The Batch archives; our negation ("important ≠ new").
 **Effort**: medium.
+**Status (2026-12-09):** implemented as `daily-digest weekly` over sidecars
+(trends + liked/saved/cited highlights, optional HTML render).
 
 ### F7. Trend detection + chips
 `state.json`'s seen map already encodes topic history → detect "agentic RL: 3 ngày

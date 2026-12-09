@@ -471,6 +471,94 @@ def cmd_search(config: Config, args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_weekly(config: Config, args: argparse.Namespace) -> int:
+    """Print (or render) a weekly review aggregated from archived editions."""
+    import dataclasses
+    import json
+
+    from daily_digest.weekly import build_weekly_report
+
+    report = build_weekly_report(
+        config.output_dir,
+        config.feedback_path,
+        end_date=args.end,
+        days=args.days,
+    )
+    if args.write:
+        if not report.highlights:
+            print("no archived items in this window; nothing to render")
+            return 1
+        from daily_digest.render import render_digest
+
+        themes = ", ".join(
+            f"{trend.token} ({trend.days}d)" for trend in report.trends[:3]
+        )
+        overview = (
+            f"{report.start} → {report.end}: {len(report.edition_dates)} editions, "
+            f"{report.unique_items} unique items."
+            + (f" Top themes: {themes}." if themes else "")
+        )
+        html = render_digest(
+            list(report.highlights),
+            date=report.end or today_str(),
+            mode="weekly",
+            degraded=False,
+            sources_failed=[],
+            model_name="weekly",
+            template=config.template_path,
+            overview=overview,
+            overview_label="Weekly review",
+        )
+        out_dir = Path(config.output_dir)
+        out_dir.mkdir(parents=True, exist_ok=True)
+        path = out_dir / f"weekly-{report.end}.html"
+        path.write_text(html, encoding="utf-8")
+        print(path)
+        return 0
+    if args.json:
+        print(
+            json.dumps(
+                {
+                    "start": report.start,
+                    "end": report.end,
+                    "edition_dates": list(report.edition_dates),
+                    "total_items": report.total_items,
+                    "unique_items": report.unique_items,
+                    "trends": [dataclasses.asdict(t) for t in report.trends],
+                    "liked_uids": list(report.liked_uids),
+                    "saved_uids": list(report.saved_uids),
+                    "highlights": [
+                        {
+                            "uid": item.item.id,
+                            "title": item.item.title,
+                            "section": str(item.section),
+                            "url": item.item.url,
+                        }
+                        for item in report.highlights
+                    ],
+                },
+                ensure_ascii=False,
+                indent=2,
+            )
+        )
+        return 0
+    print(f"Weekly review {report.start} → {report.end}")
+    print(
+        f"editions: {len(report.edition_dates)} "
+        f"({', '.join(report.edition_dates) or 'none'})"
+    )
+    print(f"items: {report.total_items} ({report.unique_items} unique)")
+    if report.trends:
+        print("trending topics:")
+        for trend in report.trends:
+            print(f"  {trend.token}: {trend.days} days, {trend.mentions} mentions")
+    if report.liked_uids:
+        print(f"liked in archive: {', '.join(report.liked_uids)}")
+    if report.saved_uids:
+        print(f"saved in archive: {', '.join(report.saved_uids)}")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="daily-digest", description="Daily AI & tech digest popup"
@@ -609,6 +697,25 @@ def build_parser() -> argparse.ArgumentParser:
         help="only editions on or after this date",
     )
     search.add_argument("--json", action="store_true", help="emit hits as JSON")
+    weekly = sub.add_parser(
+        "weekly", help="weekly review + trends from archived editions"
+    )
+    weekly.add_argument(
+        "--days", type=_positive_int, default=7, help="window size in days (default: 7)"
+    )
+    weekly.add_argument(
+        "--end",
+        type=_date_arg,
+        default=None,
+        metavar="YYYY-MM-DD",
+        help="window end date (default: newest archived edition)",
+    )
+    weekly.add_argument("--json", action="store_true", help="emit the report as JSON")
+    weekly.add_argument(
+        "--write",
+        action="store_true",
+        help="render highlights to output/weekly-<end>.html",
+    )
     sub.add_parser(
         "tray", help="run the system tray app (one-click digest + Ctrl+Alt+D)"
     )
@@ -648,6 +755,7 @@ def main(argv: list[str] | None = None) -> int:
             "uninstall-task": cmd_uninstall_task,
             "feedback": cmd_feedback,
             "search": cmd_search,
+            "weekly": cmd_weekly,
             "tray": cmd_tray,
             "install-tray": cmd_install_tray,
             "uninstall-tray": cmd_uninstall_tray,
