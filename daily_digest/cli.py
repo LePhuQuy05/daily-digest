@@ -415,6 +415,62 @@ def _edition_count(value: str) -> int:
     return count
 
 
+def _positive_int(value: str) -> int:
+    try:
+        count = int(value)
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError("limit must be an integer") from exc
+    if count <= 0:
+        raise argparse.ArgumentTypeError("limit must be positive")
+    return count
+
+
+def _date_arg(value: str) -> str:
+    from datetime import date
+
+    try:
+        date.fromisoformat(value)
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError("date must be YYYY-MM-DD") from exc
+    return value
+
+
+def cmd_search(config: Config, args: argparse.Namespace) -> int:
+    """Keyword-search archived editions; newest wins score ties."""
+    import dataclasses
+    import json
+
+    from daily_digest.archive import search_archive
+
+    query = " ".join(args.query).strip()
+    hits = search_archive(
+        config.output_dir,
+        query,
+        limit=args.limit,
+        section=args.section,
+        since=args.since,
+    )
+    if args.json:
+        print(
+            json.dumps(
+                [dataclasses.asdict(hit) for hit in hits],
+                ensure_ascii=False,
+                indent=2,
+            )
+        )
+        return 0
+    if not hits:
+        print(f"no matches for {query!r} in {config.output_dir}")
+        return 0
+    for hit in hits:
+        print(f"{hit.date}  {hit.section}  {hit.title}")
+        detail = " ".join((hit.why or hit.summary).split())[:160]
+        if detail:
+            print(f"  {detail}")
+        print(f"  {hit.url}")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="daily-digest", description="Daily AI & tech digest popup"
@@ -532,6 +588,27 @@ def build_parser() -> argparse.ArgumentParser:
     sub.add_parser(
         "feedback", help="read-only feedback stats (likes/dislikes/pins/nudges)"
     )
+    search = sub.add_parser(
+        "search", help="keyword-search archived editions in output/editions"
+    )
+    search.add_argument("query", nargs="+", help="keyword(s) to search for")
+    search.add_argument(
+        "--limit", type=_positive_int, default=20, help="max hits (default: 20)"
+    )
+    search.add_argument(
+        "--section",
+        choices=("papers", "tech_news", "tools_releases"),
+        default=None,
+        help="only items in this section",
+    )
+    search.add_argument(
+        "--since",
+        type=_date_arg,
+        default=None,
+        metavar="YYYY-MM-DD",
+        help="only editions on or after this date",
+    )
+    search.add_argument("--json", action="store_true", help="emit hits as JSON")
     sub.add_parser(
         "tray", help="run the system tray app (one-click digest + Ctrl+Alt+D)"
     )
@@ -570,6 +647,7 @@ def main(argv: list[str] | None = None) -> int:
             "install-task": cmd_install_task,
             "uninstall-task": cmd_uninstall_task,
             "feedback": cmd_feedback,
+            "search": cmd_search,
             "tray": cmd_tray,
             "install-tray": cmd_install_tray,
             "uninstall-tray": cmd_uninstall_tray,

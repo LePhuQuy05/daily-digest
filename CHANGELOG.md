@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- `daily-digest search <keywords>` searches archived edition sidecars by title/why/summary with `--limit`, `--section`, `--since`, and `--json` filters.
+
 ## [0.2.1] - 2026-12-09
 
 ### Fixed
