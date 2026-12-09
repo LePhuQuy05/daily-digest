@@ -253,12 +253,42 @@ class TestStep4IconsStates:
         failed_rule = re.search(r"\.act\.failed \{[^}]*\}", html).group(0)
         assert "var(--danger)" in failed_rule
 
+    def test_typographic_hero_controls_do_not_use_light_fills(self, tmp_path):
+        html = _html(tmp_path)
+        act_rule = re.search(r"\.story--typographic \.act \{[^}]*\}", html).group(0)
+        assert "background: transparent" in act_rule
+        assert "color: var(--paper)" in act_rule
+        assert "border-color: color-mix" in act_rule
+
+        hover_rule = re.search(
+            r"\.story--typographic \.act:hover \{[^}]*\}", html
+        ).group(0)
+        assert "var(--paper)" in hover_rule
+
+        done_rule = re.search(
+            r"\.story--typographic \.act\.done \{[^}]*\}", html
+        ).group(0)
+        assert "background: var(--paper)" in done_rule
+        assert "color: var(--ink)" in done_rule
+
+        ask_rule = re.search(r"\.story--typographic \.ask \{[^}]*\}", html).group(0)
+        assert "border-top-color: color-mix" in ask_rule
+        summary_rule = re.search(
+            r"\.story--typographic \.ask summary \{[^}]*\}", html
+        ).group(0)
+        assert "color: var(--paper)" in summary_rule
+        input_rule = re.search(
+            r"\.story--typographic \.ask-input \{[^}]*\}", html
+        ).group(0)
+        assert "background: transparent" in input_rule
+        assert "color: var(--paper)" in input_rule
+
     def test_ask_row_is_inline(self, tmp_path):
         html = _html(tmp_path)
         assert "body.bridged .ask { display: block" in html
         row_rule = re.search(r"\.ask-row \{[^}]*\}", html).group(0)
         assert "display: flex" in row_rule
-        input_rule = re.search(r"\.ask-input \{[^}]*\}", html).group(0)
+        input_rule = re.search(r"\.ask-input \{ flex: 1 1 55%[^}]*\}", html).group(0)
         assert "flex: 1 1 55%" in input_rule  # input + button share one row
 
     def test_ask_is_native_details(self):
