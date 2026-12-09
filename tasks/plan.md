@@ -101,3 +101,55 @@ Chuyển digest từ image-led + khối màu + module lặp sang **editorial rev
 
 Plan này cần được duyệt trước khi implement.  
 **Approve / request changes?**
+
+---
+
+# Delta Plan: Calm Magazine UI (2026-12-09)
+
+**Spec:** `docs/spec/SPEC-calm-magazine-ui.md` (approved)  
+**Baseline:** v0.2.1 (`03cab48`)
+
+## Approach: prototype-first, two gates
+
+1. **Gate A — visual prototype:** render edition thật + demo với override CSS tạm trong
+   `output/qa/` (không đụng template), chụp light/dark ở hero. Người dùng duyệt bằng mắt
+   mới sang Gate B. Chốt spacing/OG-hero treatment tại gate này (spec Open Questions 1–3).
+2. **Gate B — production:** chuyển override đã duyệt vào `newsroom.css.j2` (+ markup khi cần),
+   cập nhật contract tests, full QA, re-render `latest.html`, commit/push/CI.
+
+## Phases
+
+### Phase A: Prototype (no production code)
+
+- [ ] Task C1: Prototype render + screenshots
+- [ ] **Gate A: user duyệt hướng thị giác (spacing, OG hero, dark) — dừng chờ duyệt**
+
+### Phase B: Production treatments
+
+- [ ] Task C2: Hero on paper (bỏ filled panel + cover wash)
+- [ ] Task C3: Quiet image plates (giảm diện tích, caption mảnh)
+- [ ] Task C4: Spacing rhythm + de-noise (tokens, section seam, badges có sẵn)
+
+### Phase C: Tests & QA
+
+- [ ] Task C5: Contract tests cho treatment mới
+- [ ] Task C6: Full QA (suite/build/demo/print/screenshots) + áp vào `latest.html`
+
+### Phase D: Release decision (ask user)
+
+- [ ] Bump version + tag + GitHub release sau khi người dùng duyệt bản thật
+
+## Risks and Mitigations
+
+| Risk | Impact | Mitigation |
+|---|---|---|
+| OG cover path regress khi bỏ wash | Medium | Prototype cả demo cover fixture lẫn real typographic hero; giữ credit nhìn thấy được ở print |
+| Spacing tăng làm print >6 trang | Medium | Print CSS tách riêng; đo PDF sau C4; giảm spacing screen nếu tràn |
+| Dark theme token flip sai (paper/ink) | Medium | Mọi treatment dùng `--paper/--ink`; chụp cả hai theme ở Gate A/C6 |
+| Chủ quan thị giác không hội tụ | Medium | Gate A dừng chờ duyệt; tối đa 2 vòng chỉnh prototype rồi mới xin chốt hướng |
+| Test khóa treatment cũ đỏ hàng loạt | Low | Chỉ sửa test khóa đúng treatment bị thay bởi delta; nêu lý do trong commit |
+
+## Approval
+
+Plan này cần được duyệt trước khi implement (bắt đầu từ Task C1 prototype).  
+**Approve / request changes?**

@@ -264,3 +264,109 @@ Spec: `docs/spec/SPEC-magazine-ui.md`
 **Files likely touched:** `README.md`, `CHANGELOG.md`, docs, tests  
 **Estimated scope:** Medium  
 **Completed:** `7534ab1` — real run + screenshots + CI green
+
+---
+
+# Delta Tasks: Calm Magazine UI
+
+Spec: `docs/spec/SPEC-calm-magazine-ui.md`
+
+## Task C1: Prototype render + screenshots (Gate A)
+
+**Description:** Render edition thật (sidecar + ảnh trích từ HTML) và demo, tiêm override CSS calm vào bản copy ở `output/qa/` (không sửa template). Chụp hero light/dark + toàn trang 320.
+
+**Acceptance criteria:**
+- [ ] Prototype screenshots: light/dark hero, full page 1280, 320 không tràn.
+- [ ] Không thay đổi template/code production ở task này.
+- [ ] Người dùng duyệt hướng (spacing, OG hero plate vs wash, dark) trước khi sang C2.
+
+**Verification:**
+- [ ] Screenshots ở `output/qa/calm-*.png` được trình người dùng.
+- [ ] `git status` sạch với templates/tests (chỉ output/qa không track).
+
+**Dependencies:** Spec approved  
+**Files likely touched:** `output/qa/*` (không commit), script tạm  
+**Estimated scope:** Small
+
+## Task C2: Hero on paper
+
+**Description:** Bỏ filled panel của `story--typographic` và cover wash theo quyết định Gate A; headline/label/meta/controls dùng tông giấy ở cả hai theme. Giữ credit của OG khi có ảnh.
+
+**Acceptance criteria:**
+- [ ] Không còn khối nền tối lớn cho hero ở light/dark (screenshot + computed style).
+- [ ] OG cover path (demo fixture) không vỡ layout/print credit.
+- [ ] Controls trong hero vẫn ghost/đọc được như v0.2.1.
+
+**Verification:**
+- [ ] `uv run pytest -o addopts='' -p no:cacheprovider -q tests/test_cover_hero.py tests/test_ui_tokens.py tests/test_render_images.py`
+- [ ] Screenshots hero light/dark từ edition thật + demo.
+
+**Dependencies:** Gate A  
+**Files likely touched:** `templates/newsroom.css.j2`, `templates/partials/_story.html.j2`  
+**Estimated scope:** Medium
+
+## Task C3: Quiet image plates
+
+**Description:** Giảm diện tích hiển thị của OG/figure plates (max-height mới chốt ở Gate A), caption mảnh, nền paper-warm/border mảnh giữ nguyên. Brief thumbs giữ nguyên nếu đã yên tĩnh.
+
+**Acceptance criteria:**
+- [ ] Ảnh vẫn tối đa 6, có alt/width/height; figure 4:3 contain, OG 16:10 cover.
+- [ ] Không plate nào chiếm ưu thế thị giác hơn headline của nó.
+
+**Verification:**
+- [ ] `uv run pytest -o addopts='' -p no:cacheprovider -q tests/test_render_images.py tests/test_cover_hero.py`
+- [ ] Screenshot section có ảnh (Research lead, secondary, Tech feature).
+
+**Dependencies:** C2  
+**Files likely touched:** `templates/newsroom.css.j2`  
+**Estimated scope:** Small
+
+## Task C4: Spacing rhythm + de-noise
+
+**Description:** Tăng khoảng thở ở seam chính bằng tokens (section margin, top-fold margin, head/brief gaps) theo spacing đã duyệt ở Gate A; rà soát fill/badge/dashed-border thừa trong hero và section head.
+
+**Acceptance criteria:**
+- [ ] Measure brief/summary vẫn 45–75ch; không horizontal overflow 320/768/1024/1440.
+- [ ] Print vẫn ≤6 trang A4, không ảnh/màu.
+
+**Verification:**
+- [ ] `uv run pytest -o addopts='' -p no:cacheprovider -q tests/test_ui_tokens.py tests/test_news_layout.py`
+- [ ] Playwright audit 4 widths + PDF page count.
+
+**Dependencies:** C2, C3  
+**Files likely touched:** `templates/newsroom.css.j2`  
+**Estimated scope:** Small/Medium
+
+## Task C5: Contract tests
+
+**Description:** Cập nhật/thêm tests khóa treatment mới: không filled hero panel hai theme, plate bị giới hạn, controls tông giấy. Chỉ sửa test khóa treatment cũ bị delta thay thế.
+
+**Acceptance criteria:**
+- [ ] Tests mới fail khi revert treatment (mutate thử 1 rule).
+- [ ] Không xóa assertion hành vi ngoài phạm vi delta.
+
+**Verification:**
+- [ ] `uv run pytest -o addopts='' -p no:cacheprovider -q tests/test_ui_tokens.py tests/test_cover_hero.py tests/test_render_images.py tests/test_news_layout.py`
+
+**Dependencies:** C2–C4  
+**Files likely touched:** `tests/test_ui_tokens.py`, `tests/test_cover_hero.py`  
+**Estimated scope:** Small
+
+## Task C6: Full QA + áp vào latest
+
+**Description:** Full suite/build/demo; re-render edition hôm nay vào `latest.html` + sidecar (không gọi LLM); screenshots light/dark/320/print; commit + push + CI.
+
+**Acceptance criteria:**
+- [ ] Full suite xanh, build pass, demo exit 0.
+- [ ] `latest.html` chứa treatment mới, hash khớp sidecar; print ≤6 trang.
+- [ ] CI xanh; chờ người dùng duyệt bản thật. Release/tag là quyết định riêng sau đó.
+
+**Verification:**
+- [ ] `uv run pytest -o addopts='' -p no:cacheprovider -q`
+- [ ] `uv build`
+- [ ] `uv run daily-digest demo --no-open`
+- [ ] `gh run watch`
+
+**Dependencies:** C5  
+**Files likely touched:** `templates/newsroom.css.j2`, tests, docs count nếu đổi  
+**Estimated scope:** Medium
