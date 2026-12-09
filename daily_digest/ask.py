@@ -1,5 +1,6 @@
 """F2 ask-this-item: the popup's chat drawer, answered by an LLM grounded ONLY
-in that item's title + abstract + digest summary.
+in that item's title + abstract + digest summary, plus related items searched
+from past editions (``RELATED FROM PAST EDITIONS``).
 
 Two hard rules from the approved spec:
 - SINGLE-SHOT budget: timeout 45s, 0 retries. The 90s×3 profile belongs to the
@@ -25,19 +26,68 @@ ASK_TIMEOUT_SECONDS = 45.0
 ASK_MAX_RETRIES = 0
 ASK_DESCRIPTION_CHARS = 1200
 ASK_SUMMARY_CHARS = 600
+ARCHIVE_HITS_LIMIT = 5
+ARCHIVE_SUMMARY_CHARS = 300
+ARCHIVE_WHY_CHARS = 160
 
 ASK_SYSTEM_PROMPT = (
     "You are the assistant inside a daily tech digest. The reader asks a question about ONE item. "
     "{profile_line}"
-    "Ground your answer ONLY in the provided title, description and digest summary. If they do not "
-    "contain the answer, say so plainly — never invent facts. "
+    "Ground your answer ONLY in the provided title, description, digest summary, and any "
+    "RELATED FROM PAST EDITIONS items. Cite past items by their date and title when you use them. "
+    "If they do not contain the answer, say so plainly — never invent facts. "
     "Answer in the language of the question, at most 120 words, plain text."
 )
 
 OFFLINE_MESSAGE = t("vi", "ask_offline")
 
 
-def build_ask_messages(snapshot: dict, question: str, profile: str = "") -> list[dict]:
+def _archive_block(hits: list[dict] | None) -> str:
+    if not hits:
+        return ""
+    lines = ["", "RELATED FROM PAST EDITIONS:"]
+    for hit in hits[:ARCHIVE_HITS_LIMIT]:
+        why = " ".join(str(hit.get("why", "")).split())[:ARCHIVE_WHY_CHARS]
+        summary = " ".join(str(hit.get("summary", "")).split())[:ARCHIVE_SUMMARY_CHARS]
+        lines.append(
+            f"- [{hit.get('date', '?')}] {hit.get('title', '')}"
+            + (f" — {why}" if why else "")
+            + (f" ({summary})" if summary else "")
+        )
+    return "\n".join(lines) + "\n"
+
+
+def archive_context_hits(
+    output_dir, question: str, *, exclude_uid: str = "", limit: int = ARCHIVE_HITS_LIMIT
+) -> list[dict]:
+    """Top archived items matching the question; never raises, [] on any failure."""
+    try:
+        from daily_digest.archive import search_archive
+
+        hits = search_archive(output_dir, question, limit=limit + 1)
+    except Exception as exc:  # noqa: BLE001 — archive context is best-effort
+        LOG.warning("archive context search failed: %s", exc)
+        return []
+    return [
+        {
+            "date": hit.date,
+            "uid": hit.uid,
+            "title": hit.title,
+            "why": hit.why,
+            "summary": hit.summary,
+            "url": hit.url,
+        }
+        for hit in hits
+        if hit.uid != exclude_uid
+    ][:limit]
+
+
+def build_ask_messages(
+    snapshot: dict,
+    question: str,
+    profile: str = "",
+    archive_hits: list[dict] | None = None,
+) -> list[dict]:
     profile_line = (
         f"Context about the reader's current work: {profile}\n" if profile else ""
     )
@@ -52,7 +102,8 @@ def build_ask_messages(snapshot: dict, question: str, profile: str = "") -> list
         f"TITLE: {snapshot.get('title', '')}\n"
         f"SOURCE: {snapshot.get('source', '')}\n"
         f"DESCRIPTION: {description or '(no description)'}\n"
-        f"DIGEST SUMMARY: {digest_summary or '(none)'}\n\n"
+        f"DIGEST SUMMARY: {digest_summary or '(none)'}\n"
+        f"{_archive_block(archive_hits)}\n"
         f"QUESTION: {question}"
     )
     return [
@@ -62,14 +113,21 @@ def build_ask_messages(snapshot: dict, question: str, profile: str = "") -> list
 
 
 def answer_question(
-    snapshot: dict, question: str, chat, profile: str = "", locale: str = "vi"
+    snapshot: dict,
+    question: str,
+    chat,
+    profile: str = "",
+    locale: str = "vi",
+    archive_hits: list[dict] | None = None,
 ) -> str:
     """Total function: NEVER raises — offline/no-key/timeout all return a polite
     string so the JS Promise always resolves."""
     if chat is None:
         return t(locale, "ask_offline")
     try:
-        answer = str(chat(build_ask_messages(snapshot, question, profile))).strip()
+        answer = str(
+            chat(build_ask_messages(snapshot, question, profile, archive_hits))
+        ).strip()
         return answer or t(locale, "ask_no_answer")
     except Exception as exc:  # noqa: BLE001 — the drawer must never crash
         LOG.warning("ask failed: %s: %s", type(exc).__name__, exc)

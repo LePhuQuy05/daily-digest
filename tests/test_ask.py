@@ -67,6 +67,30 @@ def test_ask_system_prompt_profile_with_braces_is_safe():
     assert "{custom}" in messages[0]["content"]  # substituted value never re-formatted
 
 
+def test_build_ask_messages_includes_archive_context():
+    hits = [
+        {
+            "date": "2026-11-21",
+            "title": "Earlier quantization paper",
+            "why": "cuts memory",
+            "summary": "earlier summary",
+            "url": "https://example.test/old",
+            "uid": "arxiv:old",
+        }
+    ]
+    messages = build_ask_messages(SNAPSHOT, "q?", archive_hits=hits)
+    user = messages[1]["content"]
+    assert "RELATED FROM PAST EDITIONS" in user
+    assert "2026-11-21" in user
+    assert "Earlier quantization paper" in user
+    assert "past items by their date and title" in messages[0]["content"]
+
+
+def test_build_ask_messages_without_archive_hits_unchanged():
+    messages = build_ask_messages(SNAPSHOT, "q")
+    assert "RELATED FROM PAST EDITIONS" not in messages[1]["content"]
+
+
 # ------------------------------------------------------------------ never raises
 
 
@@ -206,3 +230,56 @@ def test_bridge_ask_never_raises_even_when_factory_explodes(tmp_path):
     bridge = _bridge(config, factory)
     answer = bridge.ask("hn:1", "q")
     assert "Chưa hỏi được" in answer  # swallowed into a polite string
+
+
+def test_bridge_ask_includes_related_archive_items(tmp_path):
+    from daily_digest.edition import Edition, save_edition
+    from daily_digest.model import RankedItem
+
+    config = make_config(tmp_path)
+    archived = RankedItem(
+        item=make_item(
+            id="arxiv:old",
+            title="Earlier reward hacking study",
+            url="https://example.test/old",
+            source="arxiv",
+            summary="earlier abstract on reward hacking",
+        ),
+        why="earlier reward hacking evidence",
+        section="papers",  # type: ignore[arg-type]
+        llm_summary="earlier digest summary on reward hacking",
+    )
+    same = RankedItem(
+        item=make_item(
+            id="hn:1",
+            title="Reward hacking pressure states in LLM agents",
+            url="https://example.test/same",
+            source="arxiv",
+            summary="same item abstract",
+        ),
+        why="reward hacking",
+        section="papers",  # type: ignore[arg-type]
+        llm_summary="same item summary",
+    )
+    save_edition(
+        Edition(
+            date="2026-11-21",
+            locale="vi",
+            ranked=(same, archived),
+            mode="llm",
+            model_name="test",
+            requested_count=2,
+        ),
+        config.output_dir,
+    )
+
+    chat = FakeChat("Grounded answer with archive.")
+    bridge = _bridge(config, lambda cfg: chat)
+    answer = bridge.ask("hn:1", "How does reward hacking appear in earlier work?")
+    assert answer == "Grounded answer with archive."
+    user = chat.calls[0][1]["content"]
+    assert "RELATED FROM PAST EDITIONS" in user
+    assert "Earlier reward hacking study" in user
+    assert "2026-11-21" in user
+    # the same uid from the archive snapshot is excluded (already the main item)
+    assert user.count("Reward hacking pressure states in LLM agents") == 1

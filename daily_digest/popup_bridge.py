@@ -782,7 +782,7 @@ class DigestBridge:
             question = (question or "").strip()
             if not question:
                 return t(self.locale, "ask_empty")
-            from daily_digest.ask import answer_question
+            from daily_digest.ask import answer_question, archive_context_hits
 
             client = self._get_ask_chat()
             if client is None:
@@ -791,12 +791,16 @@ class DigestBridge:
                 chat_fn = client.chat
             else:  # a plain callable (tests / custom factories)
                 chat_fn = client
+            archive_hits = archive_context_hits(
+                self.config.output_dir, question, exclude_uid=uid
+            )
             return answer_question(
                 snapshot,
                 question,
                 chat_fn,
                 self._get_ask_profile(),
                 self.locale,
+                archive_hits=archive_hits,
             )
         except Exception as exc:  # noqa: BLE001 — Promise must never reject
             LOG.error("ask failed: %s: %s", type(exc).__name__, exc)

@@ -54,7 +54,7 @@ It is also a small reliability lab for LLM orchestration. Every model call has a
 | **Curation** | An **editor** LLM ranks a user-selectable 1–30 items (default 12) and writes a one-line “why it matters”; a **writer** LLM writes 2–3 sentence summaries and one bounded brief per section in Vietnamese, English, or Japanese (`vi` default) |
 | **Interface** | Native `pywebview` window: inline citations, article images on hero/leads/briefs, save/undo, thumbs feedback, grounded Q&A, light/dark themes, print layout |
 | **Reliability** | Source-level isolation, heuristic ranking without an API key, raw-abstract fallback when the writer fails, atomic digest writes |
-| **Quality** | **588 offline tests** with mocked HTTP and LLM calls; CI runs on Windows; no network or desktop side effects in tests |
+| **Quality** | **591 offline tests** with mocked HTTP and LLM calls; CI runs on Windows; no network or desktop side effects in tests |
 | **Stack** | Python 3.12 · `httpx` · `Jinja2` · `pywebview` · `pystray` · Pillow · `uv` |
 | **What it demonstrates** | LLM orchestration, failure isolation, product-minded UI, and test discipline |
 
@@ -108,7 +108,7 @@ The pipeline is deliberately boring: fetch, normalize, rank, summarize, render, 
 - **Inline references** — click a citation to scroll, focus, and flash the matching card. Respects `prefers-reduced-motion`; print hides the reference UI.
 - **Save / unsave + undo** — the bookmark button is a toggle; removed items can be restored from the undo bar. Saved items resurface in “Nhìn lại”.
 - **Thumbs feedback** — 👍/👎 trains the next 14 days of prompts; clicking the active thumb clears it.
-- **Ask about an item** — answers are grounded only in that item’s abstract and digest summary; without a key it declines politely.
+- **Ask about an item** — answers are grounded in that item’s abstract and digest summary, plus related items searched from past editions (cited by date and title); without a key it declines politely.
 - **Theme + print** — system-aware light/dark themes and a two-column print stylesheet.
 - **No frontend dependencies** — all CSS/JS lives in `templates/`, so the digest opens as a single local HTML file.
 
@@ -120,7 +120,7 @@ uv run pytest -o addopts=''
 
 The suite is fully offline: HTTP and LLM calls are mocked with `respx` and fakes, and desktop integrations are isolated. It covers source adapters, ranking and fallbacks, rendering and XSS escaping, the JavaScript bridge, saved/feedback flows, overview coverage, and UI token/print invariants.
 
-- **588 tests**, currently green on Windows.
+- **591 tests**, currently green on Windows.
 - GitHub Actions runs the same command on `windows-latest` for every push and pull request.
 - Dependencies are locked in `uv.lock`; CI installs with `uv sync --locked`.
 - The digest pipeline has explicit tests for LLM failure, missing keys, writer failure, `summarize: false`, and heuristic-only mode.
@@ -264,7 +264,7 @@ daily-digest/
 │  ├─ popup_bridge.py   # JS ↔ Python bridge
 │  └─ tray.py           # native tray, shortcuts, icon generation
 ├─ templates/           # HTML, CSS, and vanilla JS (no build step)
-├─ tests/               # 588 offline tests
+├─ tests/               # 591 offline tests
 ├─ docs/                # source catalog, UI research, implementation plans
 ├─ config.example.yaml
 ├─ preferences.json     # user size preference (git-ignored)
